@@ -1,5 +1,5 @@
 import { MotionButton } from "../ui/Button";
-import { useWeb3AuthContext } from "@/lib/web3auth/Web3AuthProvider";
+import { useAuth as useWeb3AuthContext } from "@/hooks/useAuth";
 
 export const LoginButton = () => {
   const { login } = useWeb3AuthContext();

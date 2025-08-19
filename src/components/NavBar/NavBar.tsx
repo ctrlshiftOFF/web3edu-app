@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { UserMenu } from "./UserMenu";
 import { LoginButton } from "./LoginButton";
-import { useWeb3AuthContext } from "@/lib/web3auth/Web3AuthProvider";
+import { useAuth as useWeb3AuthContext } from "@/hooks/useAuth";
 import { useRouter } from "next/navigation";
 import { MotionDiv } from "../ui/MotionDiv";
 import { toast } from "react-toastify";
