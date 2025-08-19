@@ -2,7 +2,7 @@
 
 import { FaSave } from "react-icons/fa";
 import { MotionButton } from "../ui/Button";
-import { useWeb3AuthContext } from "@/lib/web3auth/Web3AuthProvider";
+import { useAuth as useWeb3AuthContext } from "@/hooks/useAuth";
 import { useEffect, useState } from "react";
 import { Bounce, toast } from "react-toastify";
 import { useRouter } from "next/navigation";
