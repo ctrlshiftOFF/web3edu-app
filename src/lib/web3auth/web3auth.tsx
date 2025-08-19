@@ -31,11 +31,16 @@ import { useLoading } from "../loading-context";
 import { toast } from "react-toastify";
 import { logEvent } from "firebase/analytics";
 
+// Função para verificar se deve usar mocks
+const shouldUseMocks = (): boolean => {
+  return process.env.NEXT_PUBLIC_USE_MOCKS === "true";
+};
+
 // Configuração do Web3Auth e da Chain
 const chainConfig = {
   chainNamespace: CHAIN_NAMESPACES.EIP155,
   chainId: "0xAA36A7",
-  rpcTarget: process.env.NEXT_PUBLIC_ALCHEMY_RPC_TARGET || "",
+  rpcTarget: process.env.NEXT_PUBLIC_ALCHEMY_RPC_TARGET || process.env.NEXT_PUBLIC_RPC_URL || "https://rpc.ankr.com/eth_sepolia",
   displayName: "Sepolia Testnet",
   blockExplorerUrl: "https://sepolia.etherscan.io/",
   ticker: "ETH",
@@ -49,57 +54,65 @@ const web3authConfig = {
   chainConfig,
 };
 
-const openloginAdapter = new OpenloginAdapter({
-  adapterSettings: {
-    uxMode: "redirect",
-    loginConfig: {
-      jwt: {
-        verifier: process.env.NEXT_PUBLIC_WEB3AUTH_VERIFIER || "",
-        typeOfLogin: "jwt",
-        clientId: process.env.NEXT_PUBLIC_WEB3AUTH_CLIENT_ID || "",
+// Inicialização condicional do Web3Auth
+let openloginAdapter: OpenloginAdapter | null = null;
+let web3auth: Web3AuthNoModal | null = null;
+let walletPlugin: WalletServicesPlugin | null = null;
+
+// Só inicializa se não estivermos usando mocks
+if (!shouldUseMocks()) {
+  openloginAdapter = new OpenloginAdapter({
+    adapterSettings: {
+      uxMode: "redirect",
+      loginConfig: {
+        jwt: {
+          verifier: process.env.NEXT_PUBLIC_WEB3AUTH_VERIFIER || "",
+          typeOfLogin: "jwt",
+          clientId: process.env.NEXT_PUBLIC_WEB3AUTH_CLIENT_ID || "",
+        },
+      },
+      redirectUrl: `${process.env.NEXT_PUBLIC_BUILD_ENV === "production" ? `${process.env.NEXT_PUBLIC_APP_LINK}/homePage` : "http://localhost:3000/homePage"}`,
+      whiteLabel: {
+        appName: "Web3EduBrasil",
+        appUrl: process.env.NEXT_PUBLIC_APP_LINK,
+        defaultLanguage: "pt",
+        useLogoLoader: true,
       },
     },
-    redirectUrl: `${process.env.NEXT_PUBLIC_BUILD_ENV === "production" ? `${process.env.NEXT_PUBLIC_APP_LINK}/homePage` : "http://localhost:3000/homePage"}`,
-    whiteLabel: {
-      appName: "Web3EduBrasil",
-      appUrl: process.env.NEXT_PUBLIC_APP_LINK,
-      defaultLanguage: "pt",
-      useLogoLoader: true,
-    },
-  },
-  privateKeyProvider: new EthereumPrivateKeyProvider({
-    config: { chainConfig },
-  }),
-});
+    privateKeyProvider: new EthereumPrivateKeyProvider({
+      config: { chainConfig },
+    }),
+  });
 
-const web3auth = new Web3AuthNoModal({
-  clientId: web3authConfig.clientId,
-  web3AuthNetwork: WEB3AUTH_NETWORK.SAPPHIRE_DEVNET,
-  chainConfig: web3authConfig.chainConfig,
-  uiConfig: {
-    logoLight:
-      "https://github.com/Web3EduBrasil/web3edu-app/blob/main/public/assets/images/Web3EduBrasil_logo.png?raw=true",
-    logoDark:
-      "https://github.com/Web3EduBrasil/web3edu-app/blob/main/public/assets/images/Web3EduBrasil_logo.png?raw=true",
-    defaultLanguage: "pt",
-    appName: "Web3EduBrasil",
-  },
-});
-
-web3auth.configureAdapter(openloginAdapter);
-
-const walletPlugin = new WalletServicesPlugin({
-  walletInitOptions: {
-    confirmationStrategy: "modal",
-    whiteLabel: {
-      logoLight: "https://cdn.prod.website-files.com/67360adb26042a9f3ca96aa5/673b3e0fd01940ddba6f657a_image%201.png",
-      logoDark: "https://cdn.prod.website-files.com/67360adb26042a9f3ca96aa5/673e41d192a4e63d42f9d3db_Mask%20group%201.webp",
-      useLogoLoader: false,
+  web3auth = new Web3AuthNoModal({
+    clientId: web3authConfig.clientId,
+    web3AuthNetwork: WEB3AUTH_NETWORK.SAPPHIRE_DEVNET,
+    chainConfig: web3authConfig.chainConfig,
+    uiConfig: {
+      logoLight:
+        "https://github.com/Web3EduBrasil/web3edu-app/blob/main/public/assets/images/Web3EduBrasil_logo.png?raw=true",
+      logoDark:
+        "https://github.com/Web3EduBrasil/web3edu-app/blob/main/public/assets/images/Web3EduBrasil_logo.png?raw=true",
       defaultLanguage: "pt",
       appName: "Web3EduBrasil",
     },
-  },
-});
+  });
+
+  web3auth.configureAdapter(openloginAdapter);
+
+  walletPlugin = new WalletServicesPlugin({
+    walletInitOptions: {
+      confirmationStrategy: "modal",
+      whiteLabel: {
+        logoLight: "https://cdn.prod.website-files.com/67360adb26042a9f3ca96aa5/673b3e0fd01940ddba6f657a_image%201.png",
+        logoDark: "https://cdn.prod.website-files.com/67360adb26042a9f3ca96aa5/673e41d192a4e63d42f9d3db_Mask%20group%201.webp",
+        useLogoLoader: false,
+        defaultLanguage: "pt",
+        appName: "Web3EduBrasil",
+      },
+    },
+  });
+}
 
 export default function useWeb3Auth() {
   const router = useRouter();
@@ -117,6 +130,11 @@ export default function useWeb3Auth() {
   const { setIsLoading } = useLoading();
 
   useEffect(() => {
+    // Se estivermos usando mocks, não inicializa o Web3Auth
+    if (shouldUseMocks() || !web3auth || !walletPlugin) {
+      return;
+    }
+
     const init = async () => {
       try {
         web3auth.getPlugin("wallet-services") === null && web3auth.addPlugin(walletPlugin);
@@ -144,10 +162,10 @@ export default function useWeb3Auth() {
   }, []);
 
   useEffect(() => {
-    if (!web3auth) return;
+    if (shouldUseMocks() || !web3auth) return;
 
     const handleConnectionChange = () => {
-      if (web3auth.status !== ADAPTER_EVENTS.CONNECTED) {
+      if (web3auth!.status !== ADAPTER_EVENTS.CONNECTED) {
         router.push("/");
       }
     };
@@ -204,6 +222,12 @@ export default function useWeb3Auth() {
   };
 
   const login = async () => {
+    // Se estivermos usando mocks, não faz nada aqui
+    if (shouldUseMocks() || !web3auth) {
+      console.log("Login chamado no modo mock - ignorando Web3Auth");
+      return;
+    }
+
     try {
       setIsLoading(true);
       const loginRes = await signInWithGoogle();
@@ -239,8 +263,12 @@ export default function useWeb3Auth() {
 
   const logout = async () => {
     try {
-      if (web3auth.status === ADAPTER_EVENTS.CONNECTED) await web3auth.logout();
-      await signOut(getAuth(app));
+      if (web3auth && web3auth.status === ADAPTER_EVENTS.CONNECTED) {
+        await web3auth.logout();
+      }
+      if (!shouldUseMocks()) {
+        await signOut(getAuth(app));
+      }
       setProvider(null);
       setAccounts([]);
       setUserDbInfo({});
@@ -253,6 +281,11 @@ export default function useWeb3Auth() {
   };
 
   const WalletUi = async () => {
+    if (shouldUseMocks() || !web3auth) {
+      console.log("WalletUi chamado no modo mock - ignorando");
+      return;
+    }
+
     try {
       if (!web3auth.connected || web3auth.getPlugin("wallet-services") === null) {
         toast.warning("Carteira web3 ainda não conectada, tente novamente");

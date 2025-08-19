@@ -1,11 +1,11 @@
 "use client";
 
-import { useWeb3AuthContext } from "@/lib/web3auth/Web3AuthProvider";
+import { useAuth as useWeb3AuthContext } from "@/hooks/useAuth";
 import { MotionButton } from "../ui/Button";
 import { RxCross2 } from "react-icons/rx";
 import { useEffect, useState } from "react";
 import { IconButton } from "../ui/IconButton";
-import { useContent } from "@/providers/content-context";
+import { useContent } from "@/hooks/useContent";
 import { Bounce, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { Router } from "next/router";
