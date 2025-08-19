@@ -1,6 +1,7 @@
 // app/layout.tsx (sem "use client"!)
 import "../styles/globals.css";
 import { Web3AuthProvider } from "@/lib/web3auth/Web3AuthProvider";
+import { MockProviders } from "@/mocks/providers/MockProviders";
 import NavBar from "@/components/NavBar/NavBar";
 import { ContentProvider } from "@/providers/content-context";
 import { ToastContainer } from "react-toastify";
@@ -61,45 +62,91 @@ export const metadata: Metadata = {
   ],
 };
 
+// Função para determinar qual provider usar
+function getProviders() {
+  const useMocks = process.env.NEXT_PUBLIC_USE_MOCKS === "true";
+  
+  if (useMocks) {
+    return <MockProviders />;
+  }
+  
+  return (
+    <Web3AuthProvider>
+      <ContentProvider>
+        {children}
+      </ContentProvider>
+    </Web3AuthProvider>
+  );
+}
+
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const useMocks = process.env.NEXT_PUBLIC_USE_MOCKS === "true";
+  
   return (
     <html lang="pt-br">
       <head>
         <meta name="robots" content="index, follow" />
       </head>
       <body className={LexendDeca.className}>
-        <LoadingProvider>
-          <Web3AuthProvider>
-            <ContentProvider>
-              <main
-                className="flex w-full flex-col items-center bg-neutralbg justify-start h-screen overflow-hidden "
-                data-theme="light"
-              >
-                <NavBar />
-                <section className="flex flex-col h-full w-full overflow-y-auto ">
-                  {children}
-                </section>
-                <RewardContainer />
-                <ToastContainer
-                  position="top-center"
-                  autoClose={2500}
-                  hideProgressBar={false}
-                  newestOnTop={false}
-                  closeOnClick
-                  rtl={false}
-                  pauseOnFocusLoss
-                  draggable
-                  pauseOnHover
-                  theme="light"
-                />
-              </main>
-            </ContentProvider>
-          </Web3AuthProvider>
-        </LoadingProvider>
+        {useMocks ? (
+          <MockProviders>
+            <main
+              className="flex w-full flex-col items-center bg-neutralbg justify-start h-screen overflow-hidden "
+              data-theme="light"
+            >
+              <NavBar />
+              <section className="flex flex-col h-full w-full overflow-y-auto ">
+                {children}
+              </section>
+              <RewardContainer />
+              <ToastContainer
+                position="top-center"
+                autoClose={2500}
+                hideProgressBar={false}
+                newestOnTop={false}
+                closeOnClick
+                rtl={false}
+                pauseOnFocusLoss
+                draggable
+                pauseOnHover
+                theme="light"
+              />
+            </main>
+          </MockProviders>
+        ) : (
+          <LoadingProvider>
+            <Web3AuthProvider>
+              <ContentProvider>
+                <main
+                  className="flex w-full flex-col items-center bg-neutralbg justify-start h-screen overflow-hidden "
+                  data-theme="light"
+                >
+                  <NavBar />
+                  <section className="flex flex-col h-full w-full overflow-y-auto ">
+                    {children}
+                  </section>
+                  <RewardContainer />
+                  <ToastContainer
+                    position="top-center"
+                    autoClose={2500}
+                    hideProgressBar={false}
+                    newestOnTop={false}
+                    closeOnClick
+                    rtl={false}
+                    pauseOnFocusLoss
+                    draggable
+                    pauseOnHover
+                    theme="light"
+                  />
+                </main>
+              </ContentProvider>
+            </Web3AuthProvider>
+          </LoadingProvider>
+        )}
       </body>
     </html>
   );
